@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Προσομοίωση Εκλογών (Κατανομή 7 Εδρών)</title>
+<style>
+    /* Βασικές ρυθμίσεις για καθαρό Mobile UI */
+    * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background-color: #f0f2f5;
+        margin: 0;
+        padding: 15px 10px;
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        font-size: 1.6em;
+        margin-top: 0;
+        margin-bottom: 20px;
+        color: #1a1a1a;
+    }
+    h3 {
+        text-align: center;
+        margin-top: 30px;
+        font-size: 1.3em;
+    }
+    .container {
+        max-width: 600px;
+        margin: auto;
+        background: white;
+        padding: 20px 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    
+    /* Περιοχή Συνόψεων (Έγκυρα / Μέτρο) */
+    .summary {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 25px;
+        padding: 15px;
+        background-color: #e3f2fd;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .summary-item {
+        font-size: 1.1em;
+    }
+    .summary-value {
+        font-weight: bold;
+        color: #1565c0;
+        font-size: 1.2em;
+    }
+    
+    /* Κάρτες Παρατάξεων */
+    .party-card {
+        display: flex;
+        flex-direction: column;
+        padding: 15px 0;
+        border-bottom: 1px solid #eeeeee;
+        gap: 12px;
+    }
+    .party-card:last-child {
+        border-bottom: none;
+    }
+    .party-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .party-name {
+        font-weight: 700;
+        font-size: 1.1em;
+        color: #2c3e50;
+    }
+    
+    /* Badge Εδρών */
+    .party-seats {
+        background-color: #ffebee;
+        color: #d32f2f;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-weight: 800;
+        font-size: 1em;
+        box-shadow: 0 2px 4px rgba(211, 47, 47, 0.15);
+    }
+    .party-seats.zero-seats {
+        background-color: #f5f5f5;
+        color: #757575;
+        box-shadow: none;
+    }
+
+    /* Χειριστήρια (Sliders & Numbers) */
+    .controls {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    input[type="range"] {
+        flex-grow: 1;
+        height: 6px;
+        -webkit-appearance: none;
+        background: #e0e0e0;
+        border-radius: 5px;
+        outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #1976d2;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    input[type="number"] {
+        width: 75px;
+        padding: 8px 5px;
+        font-size: 1.1em;
+        font-weight: bold;
+        text-align: center;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        color: #333;
+    }
+    input[type="number"]:focus {
+        border-color: #1976d2;
+        outline: none;
+    }
+
+    /* Ειδικά χρώματα για Attack */
+    .attack-color .party-name {
+        color: #d32f2f;
+    }
+    .attack-color input[type="range"]::-webkit-slider-thumb {
+        background: #d32f2f;
+    }
+
+    /* Αναλυτικός Πίνακας (Scrollable στο κινητό) */
+    .table-responsive {
+        overflow-x: auto;
+        margin-top: 15px;
+        border-radius: 8px;
+        box-shadow: 0 0 0 1px #e0e0e0;
+    }
+    table {
+        width: 100%;
+        min-width: 500px;
+        border-collapse: collapse;
+    }
+    th, td {
+        padding: 12px 10px;
+        text-align: center;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    th {
+        background-color: #f8f9fa;
+        color: #424242;
+        font-size: 0.9em;
+        white-space: nowrap;
+    }
+    td {
+        font-size: 0.95em;
+    }
+    tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* Media Query για λίγο μεγαλύτερες οθόνες */
+    @media(min-width: 480px) {
+        .summary {
+            flex-direction: row;
+            justify-content: space-around;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Προσομοίωση Εκλογών</h1>
+    
+    <div class="summary">
+        <div class="summary-item">Έγκυρα Ψηφοδέλτια<br><span class="summary-value" id="totalVotesDisplay">291</span></div>
+        <div class="summary-item">Εκλογικό Μέτρο (Δια 7)<br><span class="summary-value" id="quotaDisplay">41</span></div>
+    </div>
+
+    <div id="partiesContainer"></div>
+
+    <h3>Αναλυτική Κατανομή</h3>
+    <div class="table-responsive">
+        <table id="calculationTable">
+            <thead>
+                <tr>
+                    <th>Παράταξη</th>
+                    <th>Ψήφοι</th>
+                    <th>Αρχικές (Μέτρο)</th>
+                    <th>Υπόλοιπο</th>
+                    <th>Από Υπόλοιπα</th>
+                    <th>ΣΥΝΟΛΟ</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Δεδομένα
+    const initialData = [
+        { id: 'pks', name: 'ΠΚΣ', votes: 116 },
+        { id: 'attack', name: 'ATTACK στα ΑΕΙ', votes: 72, cssClass: 'attack-color' },
+        { id: 'dap', name: 'ΔΑΠ', votes: 55 },
+        { id: 'revans', name: 'ΡΕΒΑΝΣ', votes: 23 },
+        { id: 'syspeirosi', name: 'Συσπείρωση', votes: 0 },
+        { id: 'leuka', name: 'Λευκά', votes: 6, isBlank: true },
+        { id: 'eaak', name: 'Σχήματα των ΕΑΑΚ', votes: 3 },
+        { id: 'diktyo', name: 'ΔΙΚΤΥΟ', votes: 2 }
+    ];
+
+    const container = document.getElementById('partiesContainer');
+    const totalDisplay = document.getElementById('totalVotesDisplay');
+    const quotaDisplay = document.getElementById('quotaDisplay');
+    const tableBody = document.getElementById('tableBody');
+
+    // Δημιουργία UI με βάση τη νέα mobile-first σχεδίαση
+    initialData.forEach((party, index) => {
+        const card = document.createElement('div');
+        card.className = 'party-card';
+        if (party.cssClass) card.classList.add(party.cssClass);
+
+        card.innerHTML = `
+            <div class="party-header">
+                <div class="party-name">${party.name}</div>
+                <div class="party-seats" id="res_${index}">0 Έδρες</div>
+            </div>
+            <div class="controls">
+                <input type="range" id="range_${index}" min="0" max="450" value="${party.votes}" oninput="updateValue(${index}, this.value)">
+                <input type="number" id="num_${index}" min="0" max="1500" value="${party.votes}" oninput="updateValue(${index}, this.value)">
+            </div>
+        `;
+        container.appendChild(card);
+    });
+
+    function updateValue(index, value) {
+        let val = parseInt(value) || 0;
+        document.getElementById(`range_${index}`).value = val;
+        document.getElementById(`num_${index}`).value = val;
+        initialData[index].votes = val;
+        calculateSeats();
+    }
+
+    function calculateSeats() {
+        const totalSeats = 7;
+        
+        let totalValid = initialData.reduce((sum, party) => sum + party.votes, 0);
+        totalDisplay.innerText = totalValid;
+
+        if (totalValid === 0) {
+            quotaDisplay.innerText = 0;
+            tableBody.innerHTML = '';
+            initialData.forEach((_, i) => updateBadge(i, 0));
+            return;
+        }
+
+        let quota = Math.floor(totalValid / totalSeats);
+        if (quota === 0) quota = 1; 
+        
+        quotaDisplay.innerText = quota;
+
+        let seatsAllocated = 0;
+        let partyStats = [];
+
+        initialData.forEach((party, index) => {
+            if (party.isBlank) {
+                partyStats.push({ index, initialSeats: 0, remainder: 0, extraSeat: 0, total: 0 });
+                return;
+            }
+
+            let initialSeats = Math.floor(party.votes / quota);
+            let remainder = party.votes % quota;
+
+            seatsAllocated += initialSeats;
+            partyStats.push({ index, initialSeats, remainder, extraSeat: 0, total: initialSeats });
+        });
+
+        let unallocatedSeats = totalSeats - seatsAllocated;
+
+        let sortedForRemainders = [...partyStats]
+            .filter(p => !initialData[p.index].isBlank)
+            .sort((a, b) => b.remainder - a.remainder);
+
+        for (let i = 0; i < unallocatedSeats && i < sortedForRemainders.length; i++) {
+            let pIndex = sortedForRemainders[i].index;
+            let statItem = partyStats.find(p => p.index === pIndex);
+            statItem.extraSeat = 1;
+            statItem.total += 1;
+        }
+
+        tableBody.innerHTML = '';
+        partyStats.forEach(stat => {
+            let p = initialData[stat.index];
+            
+            // Ενημέρωση του Badge
+            updateBadge(stat.index, stat.total);
+            
+            // Ενημέρωση Πίνακα
+            tableBody.innerHTML += `
+                <tr ${p.cssClass ? 'style="background-color:#fff5f5"' : ''}>
+                    <td style="font-weight:bold">${p.name}</td>
+                    <td>${p.votes}</td>
+                    <td>${stat.initialSeats}</td>
+                    <td>${stat.remainder}</td>
+                    <td>${stat.extraSeat > 0 ? '+1' : '-'}</td>
+                    <td style="font-weight:bold; color:#1976d2;">${stat.total}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function updateBadge(index, totalSeats) {
+        const badge = document.getElementById(`res_${index}`);
+        badge.innerText = `${totalSeats} Έδρες`;
+        if (totalSeats === 0) {
+            badge.classList.add('zero-seats');
+        } else {
+            badge.classList.remove('zero-seats');
+        }
+    }
+
+    calculateSeats();
+</script>
+
+</body>
+</html>
